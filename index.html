@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Portfolio — Blender</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #10101a;
+    --accent: #ff6b35;
+    --accent2: #7b61ff;
+    --text: #f0ede8;
+    --muted: #7a7785;
+    --card-bg: #14141f;
+    --border: rgba(255,255,255,0.07);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* Noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 60% at 70% 50%, rgba(123,97,255,0.12) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 20% 80%, rgba(255,107,53,0.08) 0%, transparent 60%);
+  }
+
+  .hero-left {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 80px 60px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .hero-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hero-tag::before {
+    content: '';
+    display: block;
+    width: 32px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  .hero-name {
+    font-size: clamp(52px, 6vw, 88px);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    margin-bottom: 24px;
+  }
+
+  .hero-name span {
+    display: block;
+    background: linear-gradient(135deg, var(--accent) 0%, #ff9f70 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-desc {
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--muted);
+    max-width: 380px;
+    margin-bottom: 48px;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 40px;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .stat-num {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .stat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .hero-right {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+  }
+
+  .hero-featured {
+    width: 100%;
+    max-width: 560px;
+    aspect-ratio: 16/10;
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 0 1px var(--border);
+    animation: float 6s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px) rotate(-1deg); }
+    50% { transform: translateY(-12px) rotate(0deg); }
+  }
+
+  .hero-featured img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .hero-featured-badge {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    padding: 20px 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(10,10,15,0.8);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .nav-logo span { color: var(--accent); }
+
+  .nav-links {
+    display: flex;
+    gap: 36px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--text); }
+
+  .nav-cta {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--bg);
+    background: var(--accent);
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    text-decoration: none;
+  }
+
+  .nav-cta:hover { opacity: 0.85; }
+
+  /* SECTION COMMONS */
+  section {
+    padding: 120px 60px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 64px;
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-label::before {
+    content: '';
+    display: block;
+    width: 24px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  .section-title {
+    font-size: clamp(36px, 4vw, 56px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .section-count {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* PORTFOLIO GRID */
+  .portfolio-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .portfolio-item {
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.3s;
+    group: true;
+  }
+
+  .portfolio-item:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 24px 48px rgba(0,0,0,0.5);
+  }
+
+  .portfolio-item.large {
+    grid-column: span 2;
+    grid-row: span 1;
+  }
+
+  .portfolio-item.tall {
+    grid-row: span 2;
+  }
+
+  .portfolio-thumb {
+    width: 100%;
+    aspect-ratio: 16/10;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .portfolio-item.large .portfolio-thumb {
+    aspect-ratio: 21/10;
+  }
+
+  .portfolio-item.tall .portfolio-thumb {
+    aspect-ratio: 4/5;
+  }
+
+  .portfolio-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .portfolio-item:hover .portfolio-thumb img {
+    transform: scale(1.05);
+  }
+
+  .portfolio-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(10,10,15,0.95) 0%, rgba(10,10,15,0.2) 50%, transparent 100%);
+    opacity: 0;
+    transition: opacity 0.3s;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 20px;
+  }
+
+  .portfolio-item:hover .portfolio-overlay { opacity: 1; }
+
+  .portfolio-overlay-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .portfolio-overlay-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .portfolio-info {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .portfolio-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .portfolio-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 8px;
+  }
+
+  /* ABOUT */
+  .about-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+  }
+
+  .about-text p {
+    font-size: 17px;
+    line-height: 1.8;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  .about-text p strong {
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .skills-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 32px;
+  }
+
+  .skill-pill {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .skill-pill-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .skill-pill:nth-child(even) .skill-pill-dot { background: var(--accent2); }
+
+  .about-visual {
+    position: relative;
+  }
+
+  .about-img-stack {
+    position: relative;
+    height: 480px;
+  }
+
+  .about-img-stack .img1,
+  .about-img-stack .img2 {
+    position: absolute;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 24px 48px rgba(0,0,0,0.5);
+  }
+
+  .about-img-stack .img1 {
+    width: 75%;
+    aspect-ratio: 4/3;
+    top: 0;
+    right: 0;
+    border: 1px solid var(--border);
+  }
+
+  .about-img-stack .img2 {
+    width: 55%;
+    aspect-ratio: 4/3;
+    bottom: 0;
+    left: 0;
+    border: 1px solid var(--border);
+    animation: float2 7s ease-in-out infinite;
+  }
+
+  @keyframes float2 {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .about-img-stack img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* CONTACT */
+  .contact-section {
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .contact-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 120px 60px;
+    text-align: center;
+  }
+
+  .contact-title {
+    font-size: clamp(48px, 6vw, 80px);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    margin-bottom: 20px;
+  }
+
+  .contact-title span {
+    background: linear-gradient(135deg, var(--accent2), #b8a3ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .contact-sub {
+    font-size: 18px;
+    color: var(--muted);
+    margin-bottom: 48px;
+    max-width: 480px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.6;
+  }
+
+  .contact-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .contact-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    padding: 14px 28px;
+    border-radius: 8px;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .contact-btn.primary {
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 700;
+  }
+
+  .contact-btn.secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .contact-btn:hover { opacity: 0.8; transform: translateY(-2px); }
+
+  /* FOOTER */
+  footer {
+    padding: 32px 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--border);
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  footer .logo { font-size: 16px; font-weight: 800; }
+  footer .logo span { color: var(--accent); }
+
+  footer .copy {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* LIGHTBOX */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.92);
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    backdrop-filter: blur(8px);
+  }
+
+  .lightbox.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .lightbox-img {
+    max-width: 90vw;
+    max-height: 85vh;
+    border-radius: 12px;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.8);
+    transform: scale(0.95);
+    transition: transform 0.3s;
+  }
+
+  .lightbox.active .lightbox-img { transform: scale(1); }
+
+  .lightbox-close {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+  }
+
+  .lightbox-close:hover { background: rgba(255,255,255,0.2); }
+
+  /* SCROLL REVEAL */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s cubic-bezier(0.23, 1, 0.32, 1), transform 0.7s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+
+  /* DIVIDER */
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: var(--border);
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 900px) {
+    nav { padding: 16px 24px; }
+    .nav-links { display: none; }
+    .hero { grid-template-columns: 1fr; }
+    .hero-right { display: none; }
+    .hero-left { padding: 120px 24px 60px; }
+    section { padding: 80px 24px; }
+    .portfolio-grid { grid-template-columns: 1fr; }
+    .portfolio-item.large { grid-column: span 1; }
+    .about-wrap { grid-template-columns: 1fr; gap: 40px; }
+    .about-visual { display: none; }
+    footer { padding: 24px; flex-direction: column; gap: 12px; text-align: center; }
+    .contact-inner { padding: 80px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+    <div class="nav-logo">3D<span>.</span>Models</div>
+  <ul class="nav-links">
+    <li><a href="#portfolio">Портфолио</a></li>
+    <li><a href="#about">О себе</a></li>
+    <li><a href="#contact">Контакт</a></li>
+  </ul>
+  <a href="#contact" class="nav-cta">Связаться</a>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-left">
+      <div class="hero-tag">Creation 3D Blender Models</div>
+    <h1 class="hero-name">
+      3D
+      <span>Моделлер</span>
+      
+    </h1>
+    <p class="hero-desc">
+      Создаю стилизованные 3D-сцены, персонажей и окружение в Blender. 
+      Низкополигональные модели, hand-painted текстуры, уютные сцены и тд...
+    </p>
+    <div class="hero-stats">
+      <div class="stat-item">
+          <span class="stat-num">65+</span>
+        <span class="stat-label">Проектов</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">3D</span>
+        <span class="stat-label">Blender</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">Low</span>
+        <span class="stat-label">Poly Style</span>
+      </div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="hero-featured">
+      <img src="остров2.png" alt="Island Scene">
+      <div class="hero-featured-badge">✦ Recommended style</div>
+    </div>
+  </div>
+</div>
+
+<!-- PORTFOLIO -->
+<section id="portfolio">
+  <div class="section-header reveal">
+    <div>
+      <div class="section-label">Работы</div>
+      <h2 class="section-title">Портфолио</h2>
+    </div>
+    <span class="section-count"> </span>
+  </div>
+
+  <div class="portfolio-grid">
+
+    <div class="portfolio-item large reveal" onclick="openLightbox('остров1.png')">
+      <div class="portfolio-thumb">
+        <img src="остров1.png" alt="Island 1">
+        <div class="portfolio-overlay">
+            <div class="portfolio-overlay-tag">nature</div>
+          <div class="portfolio-overlay-title">Пляжный домик</div>
+        </div>
+      </div>
+      <div class="portfolio-info">
+        <span class="portfolio-title">Остров — вид 1</span>
+        <span class="portfolio-tag">Low Poly</span>
+      </div>
+    </div>
+
+    <div class="portfolio-item reveal reveal-delay-1" onclick="openLightbox('тыковка — копия.png')">
+      <div class="portfolio-thumb">
+        <img src="тыковка — копия.png" alt="Pumpkin">
+        <div class="portfolio-overlay">
+          <div class="portfolio-overlay-tag">Prop</div>
+          <div class="portfolio-overlay-title">Тыква-фонарь</div>
+        </div>
+      </div>
+      <div class="portfolio-info">
+        <span class="portfolio-title">Тыква</span>
+        <span class="portfolio-tag">Halloween</span>
+      </div>
+    </div>
+
+    <div class="portfolio-item reveal" onclick="openLightbox('остров2.png')">
+      <div class="portfolio-thumb">
+        <img src="остров2.png" alt="Island 2">
+        <div class="portfolio-overlay">
+            <div class="portfolio-overlay-tag">nature</div>
+          <div class="portfolio-overlay-title">Пляжный домик</div>
+        </div>
+      </div>
+      <div class="portfolio-info">
+        <span class="portfolio-title">Остров — вид 2</span>
+        <span class="portfolio-tag">Low Poly</span>
+      </div>
+    </div>
+
+    <div class="portfolio-item reveal reveal-delay-1" onclick="openLightbox('тортик.png')">
+      <div class="portfolio-thumb">
+        <img src="тортик.png" alt="Cake">
+        <div class="portfolio-overlay">
+          <div class="portfolio-overlay-tag">Props</div>
+          <div class="portfolio-overlay-title">Тортик с котиками</div>
+        </div>
+      </div>
+      <div class="portfolio-info">
+        <span class="portfolio-title">Торт</span>
+        <span class="portfolio-tag">Cute / Stylized</span>
+      </div>
+    </div>
+
+    <div class="portfolio-item reveal reveal-delay-2" onclick="openLightbox('Unti`tled.png')">
+      <div class="portfolio-thumb">
+        <img src="Unti`tled.png" alt="Log House">
+        <div class="portfolio-overlay">
+            <div class="portfolio-overlay-tag">nature</div>
+          <div class="portfolio-overlay-title">Ночной домик</div>
+        </div>
+      </div>
+      <div class="portfolio-info">
+        <span class="portfolio-title">Домик в бревне</span>
+        <span class="portfolio-tag">Night Scene</span>
+      </div>
+    </div>
+
+    <div class="portfolio-item large reveal" onclick="openLightbox('Снимок экрана 2026-05-21 141824.png')">
+      <div class="portfolio-thumb">
+        <img src="Снимок экрана 2026-05-21 141824.png" alt="Forest Campfire">
+        <div class="portfolio-overlay">
+            <div class="portfolio-overlay-tag">nature</div>
+          <div class="portfolio-overlay-title">Ночной лес</div>
+        </div>
+      </div>
+      <div class="portfolio-info">
+        <span class="portfolio-title">Костёр в лесу</span>
+        <span class="portfolio-tag">Low Poly</span>
+      </div>
+    </div>
+
+    <div class="portfolio-item reveal reveal-delay-1" onclick="openLightbox('BiP image 2026-05-21 pmt 14.24.54.jpg')">
+      <div class="portfolio-thumb">
+        <img src="BiP image 2026-05-21 pmt 14.24.54.jpg" alt="Trees Assets">
+        <div class="portfolio-overlay">
+          <div class="portfolio-overlay-tag">Asset Pack</div>
+          <div class="portfolio-overlay-title">Деревья и камни</div>
+        </div>
+      </div>
+      <div class="portfolio-info">
+          <span class="portfolio-title">Пак природа </span>
+        <span class="portfolio-tag">Game Assets</span>
+      </div>
+    </div>
+
+    <div class="portfolio-item reveal reveal-delay-2" onclick="openLightbox('кухня.png')">
+      <div class="portfolio-thumb">
+        <img src="кухня.png" alt="Kitchen">
+        <div class="portfolio-overlay">
+          <div class="portfolio-overlay-tag">Interior</div>
+          <div class="portfolio-overlay-title">Ночная кухня</div>
+        </div>
+      </div>
+      <div class="portfolio-info">
+        <span class="portfolio-title">Кухня</span>
+        <span class="portfolio-tag">Interior</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-wrap">
+    <div class="about-text reveal">
+      <div class="section-label">О себе</div>
+      <h2 class="section-title" style="margin-bottom: 32px">Blender<br>Models</h2>
+      <p>
+        Занимаюсь <strong>3D-моделированием в Blender</strong> — создаю стилизованные сцены, 
+        prop-модели и игровые ассеты. Особенно нравится делать уютные, 
+        атмосферные работы с продуманным освещением и тд...
+      </p>
+      <p>
+        Работаю в стиле <strong>Low Poly</strong> и <strong>Stylized</strong>. 
+        Создаю окружения, персонажей, предметы интерьера. 
+        Каждая работа — это маленькая история.
+      </p>
+      <div class="skills-grid">
+        <div class="skill-pill"><div class="skill-pill-dot"></div>Blender 3D</div>
+        <div class="skill-pill"><div class="skill-pill-dot"></div>Low Poly</div>
+        <div class="skill-pill"><div class="skill-pill-dot"></div>Cycles Eevee </div>
+        <div class="skill-pill"><div class="skill-pill-dot"></div>Lighting</div>
+        <div class="skill-pill"><div class="skill-pill-dot"></div>Stylized Art</div>
+        <div class="skill-pill"><div class="skill-pill-dot"></div>Texturing</div>
+      </div>
+    </div>
+    <div class="about-visual reveal reveal-delay-1">
+      <div class="about-img-stack">
+        <div class="img1">
+          <img src="BiP image 2026-05-21 pmt 14.24.54.jpg" alt="Trees">
+        </div>
+        <div class="img2">
+          <img src="тортик.png" alt="Cake">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<div class="contact-section">
+  <div class="contact-inner" id="contact">
+    <div class="reveal">
+      <div class="section-label" style="justify-content: center; margin-bottom: 20px;">Контакт</div>
+      <h2 class="contact-title">Давайте<br><span>создадим</span><br>вместе</h2>
+      <p class="contact-sub">
+        Открыт для сотрудничества, заказов и интересных проектов
+      </p>
+      <div class="contact-links">
+        <a href="https://www.avito.ru/moskva/predlozheniya_uslug/sozdanie_3d_modeleyintereralandshaft_na_zakaz_7945123666" class="contact-btn primary">✉ Написать письмо</a>
+        <a href="https://t.me/bllender_modell" class="contact-btn secondary">✈ Telegram</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+    <div class="logo">3D<span>.</span>Models</div>
+  <div class="copy">© 2026 — Creation 3D Blender Models</div>
+</footer>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img class="lightbox-img" id="lightboxImg" src="" alt="">
+</div>
+
+<script>
+  // Lightbox
+  function openLightbox(src) {
+    document.getElementById('lightboxImg').src = src;
+    document.getElementById('lightbox').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeLightbox();
+  });
+
+  // Scroll reveal
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
